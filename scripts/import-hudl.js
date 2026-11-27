@@ -121,7 +121,18 @@ game.box = box.sort((a, b) => b.pts - a.pts);
 if (flag('dry-run')) { console.log(JSON.stringify(game, null, 2)); process.exit(0); }
 const games = stats[team].games;
 const i = games.findIndex((g) => g.date === date && g.opponent === opponent);
-if (i >= 0) games[i] = game; else games.push(game);
+if (i >= 0) {
+  // replacing a game entered from the scorebook: keep what Hudl doesn't have (quarter scores, who played, venue/time)
+  const old = games[i];
+  if (!game.quarters && old.quarters) game.quarters = old.quarters;
+  for (const k of ['played', 'time', 'venue']) if (game[k] == null && old[k] != null) game[k] = old[k];
+  if (old.box && !old.source) {
+    const diffs = old.box.filter((ob) => { const nb = box.find((x) => x.no === ob.no); return (ob.pts ?? 0) !== (nb ? nb.pts : 0); })
+      .map((ob) => `#${ob.no} ${ob.pts ?? 0}`);
+    if (diffs.length) game.note = [game.note, `Hudl's player points differ from the scorebook (scorebook had ${diffs.join(', ')}).`].filter(Boolean).join(' ');
+  }
+  games[i] = game;
+} else games.push(game);
 games.sort((a, b) => a.date.localeCompare(b.date));
 fs.writeFileSync(statsPath, JSON.stringify(stats, null, 2));   // same 2-space style as the hand-edited file
 console.log(`${i >= 0 ? 'Updated' : 'Added'} ${date} ${game.home ? 'vs' : '@'} ${opponent}: ${us}-${them} (${box.length} players${unassigned ? `, ${unassigned} unassigned pts` : ''})`);

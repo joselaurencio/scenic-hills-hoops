@@ -2,7 +2,7 @@
   "vb": {
     "players": {
       "0": "Aleksei Prolinski",
-      "2": "Noah P",
+      "2": "Noah Payne",
       "4": "Ethan Galvan",
       "5": "Jose Laurencio",
       "10": "Caleb Reyes",
@@ -322,7 +322,214 @@
         "home": false,
         "us": 61,
         "them": 54,
-        "pointsOnly": true,
+        "source": "hudl",
+        "time": "6:30 PM",
+        "venue": "Somerset Brooks Gym",
+        "extra": {
+          "reb": 4
+        },
+        "box": [
+          {
+            "no": "44",
+            "fg2": [
+              8,
+              16
+            ],
+            "fg3": [
+              2,
+              3
+            ],
+            "ft": [
+              1,
+              2
+            ],
+            "pts": 23,
+            "reb": 4,
+            "ast": 7,
+            "stl": 5,
+            "blk": 0
+          },
+          {
+            "no": "2",
+            "fg2": [
+              8,
+              10
+            ],
+            "fg3": [
+              0,
+              3
+            ],
+            "ft": [
+              1,
+              1
+            ],
+            "pts": 17,
+            "reb": 2,
+            "ast": 0,
+            "stl": 1,
+            "blk": 0
+          },
+          {
+            "no": "5",
+            "fg2": [
+              3,
+              7
+            ],
+            "fg3": [
+              1,
+              4
+            ],
+            "ft": [
+              0,
+              3
+            ],
+            "pts": 9,
+            "reb": 9,
+            "ast": 0,
+            "stl": 0,
+            "blk": 0
+          },
+          {
+            "no": "4",
+            "fg2": [
+              3,
+              6
+            ],
+            "fg3": [
+              0,
+              1
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 6,
+            "reb": 6,
+            "ast": 2,
+            "stl": 4,
+            "blk": 0
+          },
+          {
+            "no": "0",
+            "fg2": [
+              2,
+              7
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 4,
+            "reb": 4,
+            "ast": 0,
+            "stl": 0,
+            "blk": 0
+          },
+          {
+            "no": "15",
+            "fg2": [
+              1,
+              2
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 2,
+            "reb": 4,
+            "ast": 0,
+            "stl": 2,
+            "blk": 0
+          },
+          {
+            "no": "33",
+            "fg2": [
+              0,
+              1
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 0,
+            "reb": 1,
+            "ast": 1,
+            "stl": 2,
+            "blk": 0
+          },
+          {
+            "no": "10",
+            "fg2": [
+              0,
+              0
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 0,
+            "reb": 3,
+            "ast": 0,
+            "stl": 0,
+            "blk": 0
+          },
+          {
+            "no": "34",
+            "fg2": [
+              0,
+              0
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 0,
+            "reb": 3,
+            "ast": 0,
+            "stl": 0,
+            "blk": 0
+          },
+          {
+            "no": "20",
+            "fg2": [
+              0,
+              0
+            ],
+            "fg3": [
+              0,
+              0
+            ],
+            "ft": [
+              0,
+              0
+            ],
+            "pts": 0,
+            "reb": 1,
+            "ast": 0,
+            "stl": 0,
+            "blk": 0
+          }
+        ],
         "quarters": {
           "us": [
             13,
@@ -337,65 +544,6 @@
             null
           ]
         },
-        "unassigned": 0,
-        "note": "Only points and assists were recorded for this game.",
-        "box": [
-          {
-            "no": "0",
-            "pts": 4,
-            "ast": 0
-          },
-          {
-            "no": "2",
-            "pts": 16,
-            "ast": 0
-          },
-          {
-            "no": "4",
-            "pts": 6,
-            "ast": 0
-          },
-          {
-            "no": "5",
-            "pts": 11,
-            "ast": 0
-          },
-          {
-            "no": "10",
-            "pts": 0,
-            "ast": 0
-          },
-          {
-            "no": "15",
-            "pts": 2,
-            "ast": 0
-          },
-          {
-            "no": "20",
-            "pts": 0,
-            "ast": 0
-          },
-          {
-            "no": "30",
-            "pts": 0,
-            "ast": 0
-          },
-          {
-            "no": "33",
-            "pts": 0,
-            "ast": 0
-          },
-          {
-            "no": "44",
-            "pts": 22,
-            "ast": 7
-          },
-          {
-            "no": "34",
-            "pts": 0,
-            "ast": 0
-          }
-        ],
         "played": [
           "0",
           "2",
@@ -409,10 +557,7 @@
           "44",
           "34"
         ],
-        "tracked": [
-          "pts",
-          "ast"
-        ]
+        "note": "Hudl's player points differ from the scorebook (scorebook had #2 16, #5 11, #44 22)."
       },
       {
         "date": "2026-11-16",
