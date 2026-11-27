@@ -13,6 +13,8 @@
 //                        Points Hudl didn't credit to a player become "unassigned".
 //   --nondiv             non-division game (shown in stats, left out of division standings)
 //   --quarters "a,b,c,d/e,f,g,h"   optional quarter scores, ours/theirs
+//   --time "7:30 PM"     tip-off time (shown for non-league games, which aren't on texascharter.org)
+//   --venue "Gym name"   where it was played (same reason)
 //   --note "text"        optional note shown under the box score
 //   --dry-run            print the game instead of saving
 //
@@ -22,7 +24,7 @@ const path = require('path');
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith('--') && !isOptValue(a));
-function isOptValue(a) { const i = args.indexOf(a); return i > 0 && /^--(team|date|opponent|them|us|quarters|note)$/.test(args[i - 1]); }
+function isOptValue(a) { const i = args.indexOf(a); return i > 0 && /^--(team|date|opponent|them|us|quarters|note|time|venue)$/.test(args[i - 1]); }
 const opt = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
 const flag = (k) => args.includes(`--${k}`);
 const die = (m) => { console.error(`import-hudl: ${m}`); process.exit(1); };
@@ -60,13 +62,13 @@ const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
 if (!stats[team]) die(`no team "${team}" in stats.json`);
 const roster = stats[team].players || {};
 
-let teamPts = null; let unknownPts = 0; const box = []; const notes = [];
+let teamPts = null; let teamRow = null; let unknownPts = 0; const box = []; const notes = [];
 for (const r of lines) {
   const who = (r[col('Athletes')] || '').trim();
   const m = who.match(/^#(\d+)\s*(.*)$/);
   if (!m) {
     if (/unknown/i.test(who)) unknownPts += num(r, 'Points');
-    else teamPts = num(r, 'Points');            // the team totals row
+    else { teamPts = num(r, 'Points'); teamRow = r; }   // the team totals row
     continue;
   }
   const [, no, hudlName] = m;
@@ -91,11 +93,26 @@ const unassigned = Math.max(0, us - box.reduce((a, x) => a + x.pts, 0));
 
 const game = { date, opponent, home: flag('home'), us, them: +them, source: 'hudl' };
 if (flag('nondiv')) game.nondiv = true;
+if (opt('time')) game.time = opt('time');
+if (opt('venue')) game.venue = opt('venue');
 if (opt('quarters')) {
   const [u, t] = opt('quarters').split('/').map((s) => s.split(',').map(Number));
   game.quarters = { us: u, them: t || u.map(() => null) };
 }
 if (unassigned) game.unassigned = unassigned;
+// Stats Hudl gives the team but no named player ("Unknown Athlete", team rebounds): keep them so team totals match Hudl.
+if (teamRow) {
+  const sum = (f) => box.reduce((a, x) => a + f(x), 0);
+  const extra = {
+    fgm: num(teamRow, 'FGM') - sum((x) => x.fg2[0] + x.fg3[0]), fga: num(teamRow, 'FGA') - sum((x) => x.fg2[1] + x.fg3[1]),
+    fg3m: num(teamRow, '3 FGM') - sum((x) => x.fg3[0]), fg3a: num(teamRow, '3 FGA') - sum((x) => x.fg3[1]),
+    ftm: num(teamRow, 'FTM') - sum((x) => x.ft[0]), fta: num(teamRow, 'FTA') - sum((x) => x.ft[1]),
+    reb: num(teamRow, 'Total') - sum((x) => x.reb), ast: num(teamRow, 'Assists') - sum((x) => x.ast),
+    stl: num(teamRow, 'Steals') - sum((x) => x.stl), blk: num(teamRow, 'Blocks') - sum((x) => x.blk),
+  };
+  for (const k of Object.keys(extra)) if (extra[k] <= 0) delete extra[k];
+  if (Object.keys(extra).length) game.extra = extra;
+}
 const autoNote = unassigned && us !== teamPts ? `Hudl's stats add up to ${credited} of the ${us} points.` : '';
 const note = [opt('note'), autoNote].filter(Boolean).join(' ');
 if (note) game.note = note;

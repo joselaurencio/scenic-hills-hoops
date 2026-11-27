@@ -421,7 +421,12 @@
         "us": 57,
         "them": 31,
         "source": "hudl",
+        "time": "5:30 PM",
+        "venue": "Jubilee SA Gym",
         "unassigned": 7,
+        "extra": {
+          "reb": 1
+        },
         "note": "Hudl's stats add up to 50 of the 57 points.",
         "box": [
           {
@@ -627,14 +632,21 @@
         ]
       },
       {
-        "date": "2026-11-25",
+        "date": "2026-11-18",
         "opponent": "DaVinci Science Academy",
         "home": false,
         "us": 55,
         "them": 53,
         "source": "hudl",
         "nondiv": true,
-        "note": "Non-division game, 7:30 PM.",
+        "time": "7:30 PM",
+        "venue": "DaVinci Science Academy",
+        "extra": {
+          "fga": 1,
+          "fg3a": 1,
+          "reb": 4
+        },
+        "note": "Non-division game.",
         "box": [
           {
             "no": "44",

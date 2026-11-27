@@ -473,7 +473,7 @@ function renderHome(d){
     `<p>Toughest in our division by rating: <b>${esc(short(rivals[0].name))}</b>${rivals[0].rating===rivals[1].rating?' (still even, no games yet)':''}.</p>`;
   document.getElementById('lastyrbox').innerHTML=c.lastYr;
   document.getElementById('sched').innerHTML='<tr><th>Date</th><th></th><th>Opponent</th><th class="n">Result</th></tr>'+
-    us.games.map(g=>`<tr><td>${esc(md(g.date))}</td><td>${g.home?'vs':'@'}</td><td>${esc(short(g.opponent))}<span class="sub">${esc(g.venue)}${rank[g.opponent]?' · #'+rank[g.opponent]:''}</span></td><td class="n">${g.us===null?`<span class="small">${esc(g.time)}</span>`:res(g)}</td></tr>`).join('');
+    us.games.map(g=>`<tr><td>${esc(md(g.date))}</td><td>${g.home?'vs':'@'}</td><td>${esc(short(g.opponent))}<span class="sub">${esc(g.venue)}${g.nonLeague?' · non-league':''}${rank[g.opponent]?' · #'+rank[g.opponent]:''}</span></td><td class="n">${g.us===null?`<span class="small">${esc(g.time)}</span>`:res(g)}</td></tr>`).join('');
 }
 
 // ---------- league ----------
@@ -714,7 +714,7 @@ document.getElementById('sharebtn').onclick=async()=>{const b=await cardBlob(),f
 
 // ---------- stats (from scorebook photos) ----------
 let STATS=null,gameSel=null,boxSort={k:'pts',dir:-1},playerSel=null;
-fetch('stats.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{STATS=j;if(D)renderStats(D)}).catch(()=>{});
+fetch('stats.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{STATS=j;if(D)render(D)}).catch(()=>{});
 const PAL=['#1f5fbf','#e07a2e','#2f9e6b','#c2417a','#7a5cc7','#3fa7c4','#b59a1d','#8a8f98'];
 // games entered as points/assists only have no shot or quarter detail
 function line(r){const fg2=r.fg2||[0,0],fg3=r.fg3||[0,0],ft=r.ft||[0,0],q=r.q||null;const pts=r.pts??(fg2[0]*2+fg3[0]*3+ft[0]);return {reb:0,ast:0,pf:0,...r,fg2,fg3,ft,q,pts,fgm:fg2[0]+fg3[0],fga:fg2[1]+fg3[1]}}
@@ -739,8 +739,9 @@ function renderStats(d){
   const top=rows.slice().sort((a,b)=>b.pts-a.pts)[0];
   document.getElementById('gamehead').innerHTML=`<div class="games2"><div><span class="small">FINAL</span><div class="big"><span class="${won?'W':'L'}">${won?'W':'L'} ${g.us}-${g.them}</span> ${g.home?'vs':'@'} ${esc(short(g.opponent))}</div><span class="small">${fmtD(g.date)}</span></div>`+
     `<div><span class="small">PLAYER OF THE GAME</span><div class="big">${esc(name(top.no))} · ${top.pts} pts</div><span class="small">${po?[top.reb?`${top.reb} reb`:'',top.ast?`${top.ast} ast`:'',top.stl?`${top.stl} stl`:''].filter(Boolean).join(' · '):`${top.fgm}-${top.fga} FG · ${top.reb} reb · ${top.ast} ast`}</span></div></div>`;
-  const tFGm=rows.reduce((a,r)=>a+r.fgm,0),tFGa=rows.reduce((a,r)=>a+r.fga,0),t3m=rows.reduce((a,r)=>a+r.fg3[0],0),t3a=rows.reduce((a,r)=>a+r.fg3[1],0);
-  const tAst=rows.reduce((a,r)=>a+r.ast,0),scorers=rows.filter(r=>r.pts>0).length;
+  const X=k=>(g.extra&&g.extra[k])||0; // team-only stats from Hudl (Unknown Athlete / team rebounds), counted in team totals
+  const tFGm=rows.reduce((a,r)=>a+r.fgm,0)+X('fgm'),tFGa=rows.reduce((a,r)=>a+r.fga,0)+X('fga'),t3m=rows.reduce((a,r)=>a+r.fg3[0],0)+X('fg3m'),t3a=rows.reduce((a,r)=>a+r.fg3[1],0)+X('fg3a');
+  const tAst=rows.reduce((a,r)=>a+r.ast,0)+X('ast'),scorers=rows.filter(r=>r.pts>0).length;
   const gameHasQ=!!(g.quarters&&g.quarters.us&&g.quarters.us.length); // Hudl imports have no quarter scores
   const qThem=gameHasQ?g.quarters.them.map(x=>x==null?null:x):[],qMargins=gameHasQ?g.quarters.us.map((u,i)=>qThem[i]==null?-99:u-qThem[i]):[],bestQ=gameHasQ?qMargins.indexOf(Math.max(...qMargins)):-1;
   const hl=[];
@@ -749,7 +750,7 @@ function renderStats(d){
   if(eff)hl.push(`Most efficient: <b>${esc(name(eff.no))}</b> shot ${eff.fgm}-${eff.fga} (${pctS(eff.fgm,eff.fga)}) from the field.`);
   if(gameHasQ){const q1=g.quarters.us[bestQ],q1t=g.quarters.them[bestQ];
   if(q1t!=null)hl.push(`Best quarter: Q${bestQ+1}, outscored them ${q1}-${q1t}.`);else{const bq=g.quarters.us.indexOf(Math.max(...g.quarters.us));hl.push(`Biggest quarter: ${g.quarters.us[bq]} points in Q${bq+1}.`)}}
-  const tStl=rows.reduce((a,r)=>a+(r.stl||0),0);if(tStl)hl.push(`${tStl} steals as a team.`);
+  const tStl=rows.reduce((a,r)=>a+(r.stl||0),0)+X('stl');if(tStl)hl.push(`${tStl} steals as a team.`);
   const astL=rows.slice().sort((a,b)=>b.ast-a.ast)[0];
   if(astL.ast)hl.push(`${tAst} assists as a team. ${rows.filter(r=>r.ast===astL.ast).map(r=>esc(name(r.no))).join(' and ')} led with ${astL.ast}.`);
   hl.push(po?`${scorers} different players scored.`:`${scorers} different players scored. Team shot ${tFGm}-${tFGa} (${pctS(tFGm,tFGa)}), ${t3m}-${t3a} from three.`);
@@ -765,7 +766,7 @@ function renderStats(d){
   box.innerHTML='<tr>'+cols.map(([k,l,c])=>`<th data-k="${k}" class="${['name','no'].includes(k)?'':'n'} ${c||''} ${boxSort.k===k?'sorted':''}">${l}${boxSort.k===k?(boxSort.dir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>'+
     (po?sorted.map(r=>`<tr class="${r===top?'mvp':''}"><td class="small">${esc(r.no)}</td><td>${esc(name(r.no))}${dnp(r)?' <span class="small">DNP</span>':''}</td><td class="n pts">${r.pts}</td>${poX.map(k=>`<td class="n">${r[k]||'—'}</td>`).join('')}</tr>`).join('')+(g.unassigned?`<tr><td></td><td class="small">Unassigned</td><td class="n">${g.unassigned}</td>${poX.map(()=>'<td></td>').join('')}</tr>`:'')+`<tr><td></td><td><b>Team</b></td><td class="n pts">${g.us}</td>${poX.map(k=>`<td class="n">${rows.reduce((a,r)=>a+(r[k]||0),0)}</td>`).join('')}</tr>`:
     sorted.map(r=>`<tr class="${r===top?'mvp':''}"><td class="small">${esc(r.no)}</td><td>${esc(name(r.no))}${dnp(r)?' <span class="small">DNP</span>':''}</td><td class="n pts">${r.pts}</td><td class="n">${r.fga?`${r.fgm}-${r.fga}`:'—'}</td><td class="n">${frac(r.fg3)}</td><td class="n hide-sm">${frac(r.ft)}</td><td class="n">${r.reb||'—'}</td><td class="n">${r.ast||'—'}</td>${rows.some(x=>x.stl)?`<td class="n">${r.stl||'—'}</td>`:''}<td class="n hide-sm">${r.pf||'—'}</td></tr>`).join('')+
-    `<tr><td></td><td><b>Team</b></td><td class="n pts">${g.us}</td><td class="n">${tFGm}-${tFGa}</td><td class="n">${t3m}-${t3a}</td><td class="n hide-sm">${frac([rows.reduce((a,r)=>a+r.ft[0],0),rows.reduce((a,r)=>a+r.ft[1],0)])}</td><td class="n">${rows.reduce((a,r)=>a+r.reb,0)}</td><td class="n">${tAst}</td>${rows.some(x=>x.stl)?`<td class="n">${rows.reduce((a,r)=>a+(r.stl||0),0)}</td>`:''}<td class="n hide-sm">${rows.reduce((a,r)=>a+r.pf,0)}</td></tr>`);
+    `<tr><td></td><td><b>Team</b></td><td class="n pts">${g.us}</td><td class="n">${tFGm}-${tFGa}</td><td class="n">${t3m}-${t3a}</td><td class="n hide-sm">${frac([rows.reduce((a,r)=>a+r.ft[0],0)+X('ftm'),rows.reduce((a,r)=>a+r.ft[1],0)+X('fta')])}</td><td class="n">${rows.reduce((a,r)=>a+r.reb,0)+X('reb')}</td><td class="n">${tAst}</td>${rows.some(x=>x.stl)?`<td class="n">${rows.reduce((a,r)=>a+(r.stl||0),0)+X('stl')}</td>`:''}<td class="n hide-sm">${rows.reduce((a,r)=>a+r.pf,0)}</td></tr>`);
   box.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;boxSort=boxSort.k===k?{k,dir:-boxSort.dir}:{k,dir:k==='name'||k==='no'?1:-1};renderStats(d)});
   document.getElementById('boxnote').textContent=(g.unassigned&&!po?`Team total includes ${g.unassigned} unassigned point${g.unassigned>1?'s':''}. `:'')+(g.note||'');
 
@@ -836,7 +837,24 @@ function renderStats(d){
 
 
 // ---------- render + live refresh ----------
+// Non-league games (e.g. DaVinci) only live in stats.json; texascharter.org's data has league games only.
+// Merge them into our team's schedule and overall record so they show everywhere. Division record (dw/dl),
+// power ratings and playoff odds stay league-only.
+function mergeNonLeague(d){
+  const us=d.teams.find(t=>t.name===US);
+  if(!us||us._nonLeague||!STATS||!STATS[TEAM])return d;
+  const fmt=ds=>new Date(ds+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).replace(/^(\w+),/,'$1');
+  const key=ds=>new Date(ds.replace(/^\w+ /,'')).getTime();
+  const extra=STATS[TEAM].games.filter(g=>g.nondiv).map(g=>({date:fmt(g.date),time:g.time||'',home:!!g.home,opponent:g.opponent,
+    venue:g.venue||'Non-league game',us:g.us,them:g.them,nonLeague:true}));
+  us._nonLeague=extra.length;
+  if(!extra.length)return d;
+  us.games=us.games.concat(extra).sort((a,b)=>key(a.date)-key(b.date));
+  extra.forEach(g=>{if(g.us>g.them)us.w++;else us.l++;us.pf+=g.us;us.pa+=g.them;});
+  return d;
+}
 function render(d){
+  mergeNonLeague(d);
   D=d;const tab=curTab();
   renderHome(d);renderLeague(d);renderStats(d);renderScout(d);renderPlayoffs(d);document.fonts.ready.then(()=>renderShare(d));
   document.getElementById('updated').textContent='Auto-updating · last '+new Date(d.fetchedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
