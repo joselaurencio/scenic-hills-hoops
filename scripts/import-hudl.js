@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Import a Hudl "Athletes - Totals" CSV export into public/stats.json.
+//
+//   node scripts/import-hudl.js <export.csv> --date 2026-11-16 --opponent "Jubilee San Antonio" --away --them 31
+//
+// Options
+//   --team vb|jvg        which team in stats.json (default vb)
+//   --date YYYY-MM-DD    game date (required)
+//   --opponent "Name"    opponent as the league lists it (required)
+//   --home | --away      where it was played (required)
+//   --them N             opponent's final score (required)
+//   --us N               our official final score; defaults to Hudl's team total.
+//                        Points Hudl didn't credit to a player become "unassigned".
+//   --nondiv             non-division game (shown in stats, left out of division standings)
+//   --quarters "a,b,c,d/e,f,g,h"   optional quarter scores, ours/theirs
+//   --note "text"        optional note shown under the box score
+//   --dry-run            print the game instead of saving
+//
+// Re-running for the same date + opponent replaces that game.
+const fs = require('fs');
+const path = require('path');
+
+const args = process.argv.slice(2);
+const file = args.find((a) => !a.startsWith('--') && !isOptValue(a));
+function isOptValue(a) { const i = args.indexOf(a); return i > 0 && /^--(team|date|opponent|them|us|quarters|note)$/.test(args[i - 1]); }
+const opt = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
+const flag = (k) => args.includes(`--${k}`);
+const die = (m) => { console.error(`import-hudl: ${m}`); process.exit(1); };
+
+if (!file) die('give the Hudl CSV file as the first argument');
+const team = opt('team') || 'vb';
+const date = opt('date'); const opponent = opt('opponent'); const them = opt('them');
+if (!/^\d{4}-\d\d-\d\d$/.test(date || '')) die('--date YYYY-MM-DD is required');
+if (!opponent) die('--opponent is required');
+if (flag('home') === flag('away')) die('say --home or --away');
+if (them == null || isNaN(+them)) die('--them <opponent score> is required');
+
+// --- parse CSV (Hudl quotes fields only when needed) ---
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+const [header, ...lines] = parseCSV(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+const col = (name) => { const i = header.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase()); return i; };
+const need = ['Athletes', 'Points', 'FGM', 'FGA', '3 FGM', '3 FGA', 'FTM', 'FTA'];
+for (const n of need) if (col(n) < 0) die(`column "${n}" missing - is this a Hudl "Athletes - Totals" export?`);
+const num = (r, n) => { const i = col(n); if (i < 0) return 0; const v = parseFloat((r[i] || '').replace('%', '')); return isNaN(v) ? 0 : v; };
+
+const statsPath = path.join(__dirname, '..', 'public', 'stats.json');
+const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+if (!stats[team]) die(`no team "${team}" in stats.json`);
+const roster = stats[team].players || {};
+
+let teamPts = null; let unknownPts = 0; const box = []; const notes = [];
+for (const r of lines) {
+  const who = (r[col('Athletes')] || '').trim();
+  const m = who.match(/^#(\d+)\s*(.*)$/);
+  if (!m) {
+    if (/unknown/i.test(who)) unknownPts += num(r, 'Points');
+    else teamPts = num(r, 'Points');            // the team totals row
+    continue;
+  }
+  const [, no, hudlName] = m;
+  if (!roster[no]) notes.push(`#${no}${hudlName ? ' ' + hudlName : ''} isn't on the roster in stats.json`);
+  const fgm = num(r, 'FGM'), fga = num(r, 'FGA'), f3m = num(r, '3 FGM'), f3a = num(r, '3 FGA');
+  const line = {
+    no,
+    fg2: [fgm - f3m, fga - f3a],
+    fg3: [f3m, f3a],
+    ft: [num(r, 'FTM'), num(r, 'FTA')],
+    pts: num(r, 'Points'),
+    reb: num(r, 'Total'),
+    ast: num(r, 'Assists'),
+    stl: num(r, 'Steals'),
+    blk: num(r, 'Blocks'),
+  };
+  box.push(line);
+}
+const credited = box.reduce((a, x) => a + x.pts, 0) + unknownPts;
+const us = opt('us') != null ? +opt('us') : (teamPts ?? credited);
+const unassigned = Math.max(0, us - box.reduce((a, x) => a + x.pts, 0));
+
+const game = { date, opponent, home: flag('home'), us, them: +them, source: 'hudl' };
+if (flag('nondiv')) game.nondiv = true;
+if (opt('quarters')) {
+  const [u, t] = opt('quarters').split('/').map((s) => s.split(',').map(Number));
+  game.quarters = { us: u, them: t || u.map(() => null) };
+}
+if (unassigned) game.unassigned = unassigned;
+const autoNote = unassigned && us !== teamPts ? `Hudl's stats add up to ${credited} of the ${us} points.` : '';
+const note = [opt('note'), autoNote].filter(Boolean).join(' ');
+if (note) game.note = note;
+game.box = box.sort((a, b) => b.pts - a.pts);
+
+if (flag('dry-run')) { console.log(JSON.stringify(game, null, 2)); process.exit(0); }
+const games = stats[team].games;
+const i = games.findIndex((g) => g.date === date && g.opponent === opponent);
+if (i >= 0) games[i] = game; else games.push(game);
+games.sort((a, b) => a.date.localeCompare(b.date));
+fs.writeFileSync(statsPath, JSON.stringify(stats, null, 2));   // same 2-space style as the hand-edited file
+console.log(`${i >= 0 ? 'Updated' : 'Added'} ${date} ${game.home ? 'vs' : '@'} ${opponent}: ${us}-${them} (${box.length} players${unassigned ? `, ${unassigned} unassigned pts` : ''})`);
+notes.forEach((n) => console.log('  note: ' + n));

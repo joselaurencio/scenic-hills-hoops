@@ -741,13 +741,14 @@ function renderStats(d){
     `<div><span class="small">PLAYER OF THE GAME</span><div class="big">${esc(name(top.no))} · ${top.pts} pts</div><span class="small">${po?[top.reb?`${top.reb} reb`:'',top.ast?`${top.ast} ast`:'',top.stl?`${top.stl} stl`:''].filter(Boolean).join(' · '):`${top.fgm}-${top.fga} FG · ${top.reb} reb · ${top.ast} ast`}</span></div></div>`;
   const tFGm=rows.reduce((a,r)=>a+r.fgm,0),tFGa=rows.reduce((a,r)=>a+r.fga,0),t3m=rows.reduce((a,r)=>a+r.fg3[0],0),t3a=rows.reduce((a,r)=>a+r.fg3[1],0);
   const tAst=rows.reduce((a,r)=>a+r.ast,0),scorers=rows.filter(r=>r.pts>0).length;
-  const qThem=g.quarters.them.map(x=>x==null?null:x),qMargins=g.quarters.us.map((u,i)=>qThem[i]==null?-99:u-qThem[i]),bestQ=qMargins.indexOf(Math.max(...qMargins));
+  const gameHasQ=!!(g.quarters&&g.quarters.us&&g.quarters.us.length); // Hudl imports have no quarter scores
+  const qThem=gameHasQ?g.quarters.them.map(x=>x==null?null:x):[],qMargins=gameHasQ?g.quarters.us.map((u,i)=>qThem[i]==null?-99:u-qThem[i]):[],bestQ=gameHasQ?qMargins.indexOf(Math.max(...qMargins)):-1;
   const hl=[];
   if(top.pts>g.them)hl.push(`<b>${esc(name(top.no))}</b> outscored ${esc(short(g.opponent))} single-handedly, ${top.pts} to ${g.them}.`);
   const eff=rows.filter(r=>r.fga>=5).sort((a,b)=>b.fgm/b.fga-a.fgm/a.fga)[0];
   if(eff)hl.push(`Most efficient: <b>${esc(name(eff.no))}</b> shot ${eff.fgm}-${eff.fga} (${pctS(eff.fgm,eff.fga)}) from the field.`);
-  const q1=g.quarters.us[bestQ],q1t=g.quarters.them[bestQ];
-  if(q1t!=null)hl.push(`Best quarter: Q${bestQ+1}, outscored them ${q1}-${q1t}.`);else{const bq=g.quarters.us.indexOf(Math.max(...g.quarters.us));hl.push(`Biggest quarter: ${g.quarters.us[bq]} points in Q${bq+1}.`)}
+  if(gameHasQ){const q1=g.quarters.us[bestQ],q1t=g.quarters.them[bestQ];
+  if(q1t!=null)hl.push(`Best quarter: Q${bestQ+1}, outscored them ${q1}-${q1t}.`);else{const bq=g.quarters.us.indexOf(Math.max(...g.quarters.us));hl.push(`Biggest quarter: ${g.quarters.us[bq]} points in Q${bq+1}.`)}}
   const tStl=rows.reduce((a,r)=>a+(r.stl||0),0);if(tStl)hl.push(`${tStl} steals as a team.`);
   const astL=rows.slice().sort((a,b)=>b.ast-a.ast)[0];
   if(astL.ast)hl.push(`${tAst} assists as a team. ${rows.filter(r=>r.ast===astL.ast).map(r=>esc(name(r.no))).join(' and ')} led with ${astL.ast}.`);
@@ -768,8 +769,8 @@ function renderStats(d){
   box.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;boxSort=boxSort.k===k?{k,dir:-boxSort.dir}:{k,dir:k==='name'||k==='no'?1:-1};renderStats(d)});
   document.getElementById('boxnote').textContent=(g.unassigned&&!po?`Team total includes ${g.unassigned} unassigned point${g.unassigned>1?'s':''}. `:'')+(g.note||'');
 
-  const qmax=Math.max(...g.quarters.us,...g.quarters.them.filter(x=>x!=null));
-  document.getElementById('qchart').innerHTML=g.quarters.us.map((u,i)=>`<div class="qrow"><b>Q${i+1}</b><div class="qbars"><i style="width:${u/qmax*100}%"></i>${g.quarters.them[i]==null?'':`<i class="them" style="width:${Math.max(1,g.quarters.them[i]/qmax*100)}%"></i>`}</div><span class="n">${u}-${g.quarters.them[i]??'?'}</span></div>`).join('')+
+  const qmax=gameHasQ?Math.max(...g.quarters.us,...g.quarters.them.filter(x=>x!=null)):1;
+  document.getElementById('qchart').innerHTML=!gameHasQ?'<p class="small">No quarter scores for this game (imported from Hudl).</p>':g.quarters.us.map((u,i)=>`<div class="qrow"><b>Q${i+1}</b><div class="qbars"><i style="width:${u/qmax*100}%"></i>${g.quarters.them[i]==null?'':`<i class="them" style="width:${Math.max(1,g.quarters.them[i]/qmax*100)}%"></i>`}</div><span class="n">${u}-${g.quarters.them[i]??'?'}</span></div>`).join('')+
     `<p class="small"><span class="dot" style="background:var(--navy)"></span>Hawks <span class="dot" style="background:var(--rule2);opacity:.35;margin-left:10px"></span>${esc(short(g.opponent))}</p>`;
   const sc=rows.filter(r=>r.pts>0).sort((a,b)=>b.pts-a.pts);
   document.getElementById('sharebar').innerHTML=sc.map((r,i)=>`<i title="${esc(name(r.no))} ${r.pts}" style="width:${r.pts/g.us*100}%;background:${PAL[Math.min(i,PAL.length-1)]}"></i>`).join('')+(g.unassigned?`<i style="width:${g.unassigned/g.us*100}%;background:var(--rule)"></i>`:'');
