@@ -343,7 +343,7 @@
               1,
               2
             ],
-            "pts": 23,
+            "pts": 22,
             "reb": 4,
             "ast": 7,
             "stl": 5,
@@ -363,7 +363,7 @@
               1,
               1
             ],
-            "pts": 17,
+            "pts": 16,
             "reb": 2,
             "ast": 0,
             "stl": 1,
@@ -383,7 +383,7 @@
               0,
               3
             ],
-            "pts": 9,
+            "pts": 11,
             "reb": 9,
             "ast": 0,
             "stl": 0,
@@ -557,7 +557,7 @@
           "44",
           "34"
         ],
-        "note": "Hudl's player points differ from the scorebook (scorebook had #2 16, #5 11, #44 22)."
+        "note": "Points are from the official scorebook; the other stats are from Hudl (Hudl had #44 23, #2 17, #5 9)."
       },
       {
         "date": "2026-11-16",
