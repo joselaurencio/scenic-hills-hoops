@@ -420,6 +420,8 @@ const rowCls=(t,extra='')=>{const c=[t.name===US?'us':'',extra].filter(Boolean).
 const divNum=d=>d.slice(-1);
 const divName=d=>'Division '+divNum(d);
 const res=g=>`<span class="${g.us>g.them?'W':'L'}">${g.us>g.them?'W':'L'} ${g.us}-${g.them}</span>`;
+const upcoming=g=>g.us===null&&new Date(g.date.replace(/^\w+ /,''))>=new Date(new Date().toDateString());
+const nextGame=t=>t.games.find(upcoming);
 const wp=(a,b)=>1/(1+Math.exp(-(a-b)/7));
 function divSorted(T,d){return T.filter(t=>t.division===d).sort((a,b)=>(b.dw-b.dl)-(a.dw-a.dl)||(b.w-b.l)-(a.w-a.l)||b.rating-a.rating)}
 function rankMap(T){return Object.fromEntries(T.slice().sort((a,b)=>b.rating-a.rating).map((t,i)=>[t.name,i+1]))}
@@ -454,7 +456,7 @@ document.getElementById('teamseg').onclick=e=>{const b=e.target.closest('button'
 // ---------- home ----------
 function renderHome(d){
   const T=d.teams,us=T.find(t=>t.name===US),rank=rankMap(T),c=CFG[TEAM];
-  const played=us.games.filter(g=>g.us!==null),next=us.games.find(g=>g.us===null),last=played[played.length-1];
+  const played=us.games.filter(g=>g.us!==null),next=nextGame(us),last=played[played.length-1];
   const div=divSorted(T,us.division),place=div.indexOf(us)+1;
   document.getElementById('facts').innerHTML=
     `<div><span>Record</span><b>${us.w}-${us.l}</b></div><div><span>Division</span><b>${['1st','2nd','3rd','4th','5th','6th'][place-1]||place}</b></div>`+
@@ -539,7 +541,7 @@ function magicNumber(us,div,games,mine){
 let scoutSel=null;
 function renderScout(d){
   const T=d.teams,us=T.find(t=>t.name===US),by=Object.fromEntries(T.map(t=>[t.name,t])),rank=rankMap(T);
-  const next=us.games.find(g=>g.us===null);
+  const next=nextGame(us);
   if(!scoutSel||!by[scoutSel])scoutSel=next&&by[next.opponent]?next.opponent:T.find(t=>t.name!==US).name;
   const sel=document.getElementById('scoutpick');
   sel.innerHTML=[us.division,...d.divisions.filter(x=>x!==us.division)].map(dv=>`<optgroup label="${divName(dv)}${dv===us.division?' (ours)':''}">`+T.filter(t=>t.division===dv&&t.name!==US).map(t=>`<option value="${esc(t.name)}"${t.name===scoutSel?' selected':''}>${esc(t.name)}</option>`).join('')+'</optgroup>').join('');
@@ -654,7 +656,7 @@ function renderShare(d){
         if(w){c.fillStyle=GOLD;c.fillRect(70,y-170,940,230)}
         txt(n,100,y,F(700,fit(n,600,700,90)),INK);txt(String(sc),980,y+10,F(800,220),w?(i===0?GREEN:INK):MUTE,'right');});
       txt(won?`Margin +${g.us-g.them}`:`Margin ${g.us-g.them}`,70,1000,B(600,38),won?GREEN:RED);
-      const nx=us.games.find(x=>x.us===null);
+      const nx=nextGame(us);
       if(nx){txt('NEXT UP',70,1110,B(600,28),MUTE);txt(`${nx.home?'vs':'@'} ${short(nx.opponent)} · ${md(nx.date)} ${nx.time}`,70,1160,F(700,fit(`${nx.home?'vs':'@'} ${short(nx.opponent)} · ${md(nx.date)} ${nx.time}`,940,700,52)),INK)}}
   }
   if(cardType==='standings'){
