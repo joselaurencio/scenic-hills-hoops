@@ -1650,7 +1650,7 @@
             ],
             "pts": 5,
             "reb": 6,
-            "ast": 4,
+            "ast": 6,
             "stl": 1,
             "blk": 0
           },
@@ -1714,7 +1714,8 @@
             "stl": 0,
             "blk": 0
           }
-        ]
+        ],
+        "note": "Stats are from Hudl, plus 2 assists for #5 added by the team."
       }
     ]
   },
