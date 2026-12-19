@@ -1778,10 +1778,10 @@
               2
             ],
             "ft": [
-              0,
-              0
+              1,
+              1
             ],
-            "pts": 10,
+            "pts": 11,
             "reb": 2,
             "ast": 3,
             "stl": 3,
@@ -1931,7 +1931,7 @@
         "extra": {
           "reb": 1
         },
-        "note": "Corrected by the team: Gavin 20 (one more 2 and free throw), Ethan 10. Player points now add up to 70 of the official 74."
+        "note": "Corrected by the team: Gavin 20, Ethan 11. Player points now add up to 71 of the official 74."
       }
     ]
   },
