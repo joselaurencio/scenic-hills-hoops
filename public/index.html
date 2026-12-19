@@ -706,6 +706,10 @@ function renderShare(d){
       picker.onclick=e=>{const a=e.target.closest('a[data-pg]');if(!a)return;e.preventDefault();cardGame=a.dataset.pg;renderShare(d)};
       if(cardGame!=='season'&&!mine.some(x=>x.g.date===cardGame))cardGame='season';
       const nm=nmOf(cardPlayer).toUpperCase(),facts=[],dd=r=>[r.pts,r.reb,r.ast,r.stl||0].filter(v=>v>=10).length>=2;
+      const streak=(arr,f)=>{let best=0,cur=0;arr.forEach(x=>{cur=f(x)?cur+1:0;best=Math.max(best,cur)});return {best,cur}};
+      const strk=(arr,upto)=>{const A=upto?arr.slice(0,arr.findIndex(x=>x.g.date===upto)+1):arr,o=[];
+        [[x=>x.r.pts>=10,'of double-digit scoring'],[x=>x.r.pts>0,'scoring'],[x=>(x.r.stl||0)>0,'with a steal'],[x=>x.r.ast>0,'with an assist'],[x=>x.r.reb>=5,'with 5+ rebounds'],[x=>x.g.us>x.g.them,'won']].forEach(([f,l])=>{const s=streak(A,f);if(s.cur>=3)o.push({n:s.cur,t:l==='won'?`${s.cur} straight wins`:`${s.cur} straight games ${l}`});else if(!upto&&s.best>=4)o.push({n:s.best-1,t:l==='won'?`Longest win streak: ${s.best}`:`Longest streak: ${s.best} games ${l}`})});
+        return o.sort((a,b)=>b.n-a.n).map(x=>x.t)};
       const all=G.flatMap(g=>g.box.map(r=>({g,r:line(r)})));
       if(cardGame==='season'){
         const n=mine.length,S=k=>mine.reduce((a,x)=>a+(x.r[k]||0),0),av=k=>S(k)/n;
@@ -719,7 +723,9 @@ function renderShare(d){
         const ddc=mine.filter(x=>dd(x.r)).length;if(ddc)facts.push(`${ddc} double-double${ddc>1?'s':''}`);
         const fgm=S('fgm'),fga=S('fga'),t3=mine.reduce((a,x)=>a+x.r.fg3[0],0);if(fga>=15)facts.push(`${Math.round(fgm/fga*100)}% from the field (${fgm}-${fga})`);
         if(t3>=3)facts.push(`${t3} threes made`);
-        const w=mine.filter(x=>x.g.us>x.g.them).length;facts.push(`Team is ${w}-${n-w} when he plays`);
+        const tl=[[S('pts'),'pts'],[S('reb'),'reb'],[S('ast'),'ast'],[S('stl'),'stl']].filter(x=>x[0]).map(x=>x.join(' ')).join(' · ');
+        const st=strk(mine);facts.unshift(`Career: ${tl}`);if(st[0])facts.splice(1,0,st[0]);
+        if(st[1])facts.push(st[1]);const w=mine.filter(x=>x.g.us>x.g.them).length;facts.push(`Team is ${w}-${n-w} when he plays`);
       }else{
         const {g,r}=mine.find(x=>x.g.date===cardGame),rows=g.box.map(line);
         frame(`${sd(g.date)} · ${g.home?'vs':'@'} ${short(g.opponent)} · ${g.us>g.them?'W':'L'} ${g.us}-${g.them}`,'Game card');
@@ -730,6 +736,9 @@ function renderShare(d){
         if(r.pts&&r.pts===ph('pts')&&mine.length>1)facts.push(`Season high in points`);
         [['pts','points'],['reb','rebounds'],['ast','assists'],['stl','steals']].forEach(([k,l])=>{if((r[k]||0)>0&&(r[k]||0)===Math.max(...rows.map(x=>x[k]||0)))facts.push(`Team high in ${l} (${r[k]})`)});
         if(dd(r))facts.push('Double-double');
+        const gs=strk(mine,g.date);if(gs[0])facts.splice(Math.min(1,facts.length),0,gs[0]);
+        const upto=mine.slice(0,mine.findIndex(x=>x.g.date===g.date)+1),cp=upto.reduce((a,x)=>a+x.r.pts,0);
+        const mile=[100,150,200,250,300,400,500].find(m=>cp>=m&&cp-r.pts<m);if(mile)facts.splice(0,0,`Passed ${mile} career points (${cp})`);
         if(r.pts>g.them)facts.push(`Outscored ${short(g.opponent)} by himself (${r.pts}-${g.them})`);
         if(r.pts)facts.push(`${Math.round(r.pts/g.us*100)}% of the team's points`);
         if(r.fga>=4&&r.fgm/r.fga>=.6)facts.push(`Shot ${Math.round(r.fgm/r.fga*100)}% from the field`);
@@ -738,7 +747,7 @@ function renderShare(d){
         if((r.stl||0)>=4)facts.push(`${r.stl} steals`);
       }
       c.fillStyle=INK;c.fillRect(70,910,940,3);
-      facts.slice(0,4).forEach((l,i)=>txt(l,70,985+i*62,B(600,fit(l,940,600,40)>=36?38:32),INK));
+      facts.slice(0,5).forEach((l,i)=>txt(l,70,980+i*56,B(600,fit(l,940,600,40)>=36?38:32),INK));
     }
   }
   if(cardType==='next'){
