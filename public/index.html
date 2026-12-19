@@ -223,7 +223,7 @@ table.edit tr.warn td{background:var(--hiBg)}
 .davidcta{display:flex;flex-direction:column;gap:2px;border:2px solid var(--navy);padding:12px 14px;margin:4px 0 10px;text-decoration:none;color:var(--ink);background:var(--hiBg);max-width:520px}
 .davidcta b{font:800 22px "Barlow Condensed";text-transform:uppercase;color:var(--navy)}.davidcta span{font-size:13px;color:var(--mute)}
 @media (min-width:900px){#play .davidcta{grid-column:1/-1}}
-</style>
+.qin input{width:3.2em;padding:6px;font:inherit;text-align:center;background:transparent;color:inherit;border:1px solid var(--rule2)}.qin td,.qin th{text-align:center}.qform .qby{padding:7px;font:inherit;background:transparent;color:inherit;border:1px solid var(--rule2);margin:8px 6px 0 0}.qform .qsend{padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}</style>
 </head>
 <body>
 
@@ -360,11 +360,11 @@ table.edit tr.warn td{background:var(--hiBg)}
   <!-- SHARE -->
   <section id="share">
     <div class="chips" id="cardpick">
-      <button data-c="final" class="on">Final score</button><button data-c="standings">Standings</button><button data-c="odds">Playoff odds</button><button data-c="next">Game day</button><button data-c="potg">Player of the game</button><button data-c="player">Player card</button>
+      <button data-c="final" class="on">Final score</button><button data-c="standings">Standings</button><button data-c="odds">Playoff odds</button><button data-c="next">Game day</button><button data-c="potg">Player of the game</button><button data-c="player">Player card</button><button data-c="milestone">Milestones</button>
     </div>
     <div id="finalpick" class="small"></div>
     <canvas id="card" width="1080" height="1350"></canvas>
-    <div class="cardbtns"><button type="button" id="sharebtn">Share</button><button type="button" id="savebtn">Download PNG</button></div>
+    <div class="chips" id="sizepick" style="margin-top:8px"><button data-sz="post" class="on">Post 4:5</button><button data-sz="story">Story 9:16</button></div><div class="cardbtns"><button type="button" id="sharebtn">Share</button><button type="button" id="savebtn">Download PNG</button></div>
   </section>
   <!-- PLAY -->
   <section id="play">
@@ -626,7 +626,7 @@ function renderPlayoffs(d){
 }
 
 // ---------- share graphics ----------
-let cardType='final',finalIdx=null,cardPlayer=null,cardGame='season';
+let cardType='final',finalIdx=null,cardPlayer=null,cardGame='season',cardMs=0,cardSize='post';
 function renderShare(d){
   const T=d.teams,us=T.find(t=>t.name===US),cv=document.getElementById('card'),c=cv.getContext('2d');
   const played=us.games.filter(g=>g.us!==null),label=CFG[TEAM].label.toUpperCase();
@@ -750,6 +750,30 @@ function renderShare(d){
       facts.slice(0,5).forEach((l,i)=>txt(l,70,980+i*56,B(600,fit(l,940,600,40)>=36?38:32),INK));
     }
   }
+  if(cardType==='milestone'){
+    const sd=x=>new Date(x+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'}),SS=STATS&&STATS[TEAM],G=SS?SS.games.slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
+    const ms=[],car={},hi={};
+    G.forEach(g=>g.box.forEach(r0=>{const r=line(r0),n=r.no,nm=SS.players[n]||'#'+n,prev=car[n]||0,now=prev+r.pts;car[n]=now;
+      [100,150,200,250,300,400,500,750,1000].forEach(m=>{if(prev<m&&now>=m)ms.push({g,n,nm,big:String(m),sub:'CAREER POINTS',line:`Got there with ${r.pts} ${g.home?'vs':'@'} ${short(g.opponent)}`})});
+      if([r.pts,r.reb,r.ast,r.stl||0].filter(v=>v>=10).length>=2)ms.push({g,n,nm,big:'DOUBLE-DOUBLE',sub:[[r.pts,'PTS'],[r.reb,'REB'],[r.ast,'AST'],[r.stl||0,'STL']].filter(x=>x[0]>=10).map(x=>x.join(' ')).join(' · '),line:`${g.home?'vs':'@'} ${short(g.opponent)}`});
+      [40,30,20].some(m=>{if(r.pts>=m){ms.push({g,n,nm,big:String(r.pts),sub:`POINT GAME`,line:`${m}+ points ${g.home?'vs':'@'} ${short(g.opponent)}`});return true}});
+      if(hi[n]!=null&&r.pts>hi[n]&&r.pts>=10)ms.push({g,n,nm,big:String(r.pts),sub:'NEW SEASON HIGH',line:`Old high was ${hi[n]} · ${g.home?'vs':'@'} ${short(g.opponent)}`});
+      hi[n]=Math.max(hi[n]||0,r.pts);
+      if((r.stl||0)>=8)ms.push({g,n,nm,big:String(r.stl),sub:'STEALS',line:`${g.home?'vs':'@'} ${short(g.opponent)}`});}));
+    ms.reverse();
+    if(!ms.length){frame('Milestones','None yet')}else{
+      if(cardMs>=ms.length)cardMs=0;
+      picker.innerHTML='Milestone: <select id="mssel">'+ms.map((m,i)=>`<option value="${i}"${i===cardMs?' selected':''}>${esc(sd(m.g.date))} · ${esc(m.nm)} · ${esc(m.big.toLowerCase())} ${esc(m.sub.toLowerCase())}</option>`).join('')+'</select>';
+      document.getElementById('mssel').onchange=e=>{cardMs=+e.target.value;renderShare(d)};
+      const m=ms[cardMs],nm=m.nm.toUpperCase();
+      frame(`${sd(m.g.date)} · ${m.g.home?'vs':'@'} ${short(m.g.opponent)} · ${m.g.us>m.g.them?'W':'L'} ${m.g.us}-${m.g.them}`,'Milestone');
+      txt('#'+m.n,70,430,F(800,100),BLUE);txt(nm,70,580,F(800,fit(nm,940,800,150)),INK);
+      c.fillStyle=GOLD;c.fillRect(60,650,960,330);
+      txt(m.big,540,880,F(800,fit(m.big,900,800,260)),BLUE,'center');
+      txt(m.sub,540,950,B(700,fit(m.sub,900,700,44)>=40?44:34),INK,'center');
+      txt(m.line,70,1090,B(600,fit(m.line,940,600,40)>=36?40:32),INK);
+    }
+  }
   if(cardType==='next'){
     const g=us.games.find(x=>x.us===null);
     if(!g)frame('Season','Regular season done');
@@ -761,8 +785,15 @@ function renderShare(d){
       if(o){txt(`THEY'RE ${o.w}-${o.l} · RANK #${rank[o.name]}`,70,1050,B(600,34),MUTE);txt(`Win chance ${Math.round(p*100)}%`,70,1160,F(800,72),BLUE)}}
   }
 }
-const cardBlob=()=>new Promise(r=>document.getElementById('card').toBlob(r,'image/png'));
-const cardName=()=>`hawks-${TEAM}-${cardType}-${new Date().toISOString().slice(0,10)}.png`;
+function cardCanvas(){const cv=document.getElementById('card');if(cardSize!=='story')return cv;
+  const o=document.createElement('canvas');o.width=1080;o.height=1920;const x=o.getContext('2d');
+  x.fillStyle='#f6f7f9';x.fillRect(0,0,1080,1920);x.fillStyle='#1f5fbf';x.fillRect(0,0,1080,16);x.drawImage(cv,0,285);
+  x.fillStyle='#14181f';x.fillRect(0,1830,1080,90);x.font='600 30px Barlow, sans-serif';x.textAlign='center';x.fillStyle='#ffffff';x.fillText('HAWKS HOOPS REPORT',540,1888);
+  x.fillStyle='#5d6673';x.font='600 34px Barlow, sans-serif';x.fillText('SCENIC HILLS HAWKS',540,170);return o}
+const cardBlob=()=>new Promise(r=>cardCanvas().toBlob(r,'image/png'));
+document.getElementById('sizepick').onclick=e=>{const b=e.target.closest('button');if(!b)return;cardSize=b.dataset.sz;document.querySelectorAll('#sizepick button').forEach(x=>x.classList.toggle('on',x===b));
+  const cv=document.getElementById('card');cv.style.boxShadow=cardSize==='story'?'0 -120px 0 #f6f7f9, 0 120px 0 #f6f7f9':'';cv.style.margin=cardSize==='story'?'120px auto':''};
+const cardName=()=>`hawks-${TEAM}-${cardType}${cardSize==='story'?'-story':''}-${new Date().toISOString().slice(0,10)}.png`;
 document.getElementById('cardpick').onclick=e=>{const b=e.target.closest('button');if(!b)return;cardType=b.dataset.c;
   document.querySelectorAll('#cardpick button').forEach(x=>x.classList.toggle('on',x===b));if(D)renderShare(D)};
 document.getElementById('savebtn').onclick=async()=>{const b=await cardBlob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=cardName();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
@@ -772,7 +803,11 @@ document.getElementById('sharebtn').onclick=async()=>{const b=await cardBlob(),f
 
 // ---------- stats (from scorebook photos) ----------
 let STATS=null,gameSel=null,boxSort={k:'pts',dir:-1},playerSel=null;
-fetch('stats.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{STATS=j;if(D)render(D)}).catch(()=>{});
+const QAPI='https://scenic-hills-hoops.vercel.app/api/quarters';
+// fan-sent quarter scores (only accepted if they add up to the official final) fill games that have none
+function mergeFanQ(team,q){((STATS&&STATS[team]||{}).games||[]).forEach(g=>{const f=q[g.date];if(f&&!(g.quarters&&g.quarters.us&&g.quarters.us.length)){g.quarters={us:f.us,them:f.them};g.fanQ=f.by||'a fan'}})}
+function loadFanQ(){['vb','jvg'].forEach(t=>fetch(QAPI+'?team='+t,{cache:'no-store'}).then(r=>r.json()).then(q=>{mergeFanQ(t,q);if(D)render(D)}).catch(()=>{}))}
+fetch('stats.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{STATS=j;if(D)render(D);loadFanQ()}).catch(()=>{});
 const PAL=['#1f5fbf','#e07a2e','#2f9e6b','#c2417a','#7a5cc7','#3fa7c4','#b59a1d','#8a8f98'];
 // games entered as points/assists only have no shot or quarter detail
 function line(r){const fg2=r.fg2||[0,0],fg3=r.fg3||[0,0],ft=r.ft||[0,0],q=r.q||null;const pts=r.pts??(fg2[0]*2+fg3[0]*3+ft[0]);return {reb:0,ast:0,pf:0,...r,fg2,fg3,ft,q,pts,fgm:fg2[0]+fg3[0],fga:fg2[1]+fg3[1]}}
@@ -845,8 +880,18 @@ function renderStats(d){
   document.getElementById('boxnote').textContent=(g.unassigned&&!po?`Team total includes ${g.unassigned} unassigned point${g.unassigned>1?'s':''}. `:'')+(g.note||'');
 
   const qmax=gameHasQ?Math.max(...g.quarters.us,...g.quarters.them.filter(x=>x!=null)):1;
-  document.getElementById('qchart').innerHTML=!gameHasQ?'<p class="small">No quarter scores for this game (imported from Hudl).</p>':g.quarters.us.map((u,i)=>`<div class="qrow"><b>Q${i+1}</b><div class="qbars"><i style="width:${u/qmax*100}%"></i>${g.quarters.them[i]==null?'':`<i class="them" style="width:${Math.max(1,g.quarters.them[i]/qmax*100)}%"></i>`}</div><span class="n">${u}-${g.quarters.them[i]??'?'}</span></div>`).join('')+
+  document.getElementById('qchart').innerHTML=!gameHasQ?`<div class="qform" data-date="${g.date}"><p class="small">No quarter scores yet. Were you at this game? Add them from the scoreboard: points scored <b>in each quarter</b>, not the running total.</p>
+      <table class="box qin"><tr><th></th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th></tr>${[['us','Hawks'],['them',short(g.opponent)]].map(([k,l])=>`<tr><td>${esc(l)}</td>${[0,1,2,3].map(i=>`<td><input inputmode="numeric" maxlength="2" data-s="${k}" data-i="${i}" aria-label="${esc(l)} Q${i+1}"></td>`).join('')}</tr>`).join('')}</table>
+      <input class="qby" maxlength="24" placeholder="Your name (optional)"> <button type="button" class="qsend">Send quarter scores</button> <span class="small qmsg">They have to add up to ${g.us}-${g.them}.</span></div>`:(g.fanQ?`<p class="small">Quarter scores sent in by ${esc(g.fanQ)}.</p>`:'')+g.quarters.us.map((u,i)=>`<div class="qrow"><b>Q${i+1}</b><div class="qbars"><i style="width:${u/qmax*100}%"></i>${g.quarters.them[i]==null?'':`<i class="them" style="width:${Math.max(1,g.quarters.them[i]/qmax*100)}%"></i>`}</div><span class="n">${u}-${g.quarters.them[i]??'?'}</span></div>`).join('')+
     `<p class="small"><span class="dot" style="background:var(--navy)"></span>Hawks <span class="dot" style="background:var(--rule2);opacity:.35;margin-left:10px"></span>${esc(short(g.opponent))}</p>`;
+  const qf=document.querySelector('#qchart .qform');
+  if(qf)qf.querySelector('.qsend').onclick=async()=>{const v=k=>[...qf.querySelectorAll(`input[data-s=${k}]`)].map(x=>x.value.trim()===''?NaN:+x.value),us=v('us'),them=v('them'),msg=qf.querySelector('.qmsg'),sm=a=>a.reduce((x,y)=>x+y,0);
+    if([...us,...them].some(x=>!Number.isInteger(x)||x<0)){msg.textContent='Fill in all 8 boxes.';return}
+    if(sm(us)!==g.us||sm(them)!==g.them){msg.textContent=`Those add up to ${sm(us)}-${sm(them)}, but the final was ${g.us}-${g.them}.`;return}
+    msg.textContent='Sending…';
+    try{const r=await fetch(QAPI,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({team:TEAM,date:g.date,us,them,by:qf.querySelector('.qby').value})}),j=await r.json();
+      if(!r.ok){msg.textContent=j.error||'Could not send.';return}
+      mergeFanQ(TEAM,{[g.date]:j.saved});renderStats(d)}catch(e){msg.textContent='Could not send. Check your connection.'}};
   const sc=rows.filter(r=>r.pts>0).sort((a,b)=>b.pts-a.pts);
   document.getElementById('sharebar').innerHTML=sc.map((r,i)=>`<i title="${esc(name(r.no))} ${r.pts}" style="width:${r.pts/g.us*100}%;background:${PAL[Math.min(i,PAL.length-1)]}"></i>`).join('')+(g.unassigned?`<i style="width:${g.unassigned/g.us*100}%;background:var(--rule)"></i>`:'');
   document.getElementById('sharelegend').innerHTML=sc.map((r,i)=>`<span><span class="dot" style="background:${PAL[Math.min(i,PAL.length-1)]}"></span>${esc(name(r.no))} ${r.pts} (${Math.round(r.pts/g.us*100)}%)</span>`).join(' · ');
