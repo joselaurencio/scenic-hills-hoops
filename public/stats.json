@@ -1730,18 +1730,18 @@
           {
             "no": "44",
             "fg2": [
-              8,
-              9
+              9,
+              10
             ],
             "fg3": [
               0,
               2
             ],
             "ft": [
-              1,
-              1
+              2,
+              2
             ],
-            "pts": 17,
+            "pts": 20,
             "reb": 1,
             "ast": 6,
             "stl": 5,
@@ -1770,18 +1770,18 @@
           {
             "no": "4",
             "fg2": [
-              7,
-              7
+              5,
+              5
             ],
             "fg3": [
-              1,
-              3
+              0,
+              2
             ],
             "ft": [
               0,
               0
             ],
-            "pts": 17,
+            "pts": 10,
             "reb": 2,
             "ast": 3,
             "stl": 3,
@@ -1930,7 +1930,8 @@
         ],
         "extra": {
           "reb": 1
-        }
+        },
+        "note": "Corrected by the team: Gavin 20 (one more 2 and free throw), Ethan 10. Player points now add up to 70 of the official 74."
       }
     ]
   },
