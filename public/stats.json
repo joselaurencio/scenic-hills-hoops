@@ -1814,14 +1814,14 @@
               8
             ],
             "fg3": [
-              1,
-              4
+              2,
+              5
             ],
             "ft": [
               0,
               0
             ],
-            "pts": 7,
+            "pts": 10,
             "reb": 3,
             "ast": 2,
             "stl": 3,
@@ -1931,7 +1931,7 @@
         "extra": {
           "reb": 1
         },
-        "note": "Corrected by the team: Gavin 20, Ethan 11. Player points now add up to 71 of the official 74."
+        "note": "Corrected by the team: Gavin 20, Ethan 11, Liam 10."
       }
     ]
   },
